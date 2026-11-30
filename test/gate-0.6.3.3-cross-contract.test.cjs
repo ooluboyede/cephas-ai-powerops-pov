@@ -50,7 +50,19 @@ test("created and retired state reconstruct with 32-byte nonce and bound trust",
   valid(vs,s);valid(vs,r);valid(ve,e);valid(ve,f);
   assert.equal(Buffer.from(s.session_nonce,"base64url").length,32);assert.equal(hash(s),hash(s,jcsB));assert.equal(hash(r),hash(r,jcsB));
   assert.equal(reconstruct(e,null,s,subject,v.assertion),true);assert.equal(reconstruct(f,s,r,service,v.assertion),true);
-  for(const patch of [{session_nonce:id("1")},{session_nonce:"A".repeat(43)},{trust_generation:2},{trust_manifest_sha256:"b".repeat(64)},{cluster_id:id("1")},{broker_key_id:"substitute"},{actor_principal_id:id("1")},{resulting_state_digest:"0".repeat(64)}])assert.equal(reconstruct({...e,...patch},null,s,subject,v.assertion),false);
+  const substitutions=[
+    {session_nonce:id("1")},{session_nonce:"A".repeat(43)},
+    {trust_generation:2},{trust_manifest_sha256:"b".repeat(64)},
+    {cluster_id:id("2")},{broker_key_id:"substitute"},
+    {actor_principal_id:id("1")},{resulting_state_digest:"0".repeat(64)}
+  ];
+  for(const [event,before,after,actor] of [[e,null,s,subject],[f,s,r,service]]) {
+    for(const patch of substitutions) {
+      const [field,replacement]=Object.entries(patch)[0];
+      assert.notEqual(event[field],replacement,"negative fixture must change "+field);
+      assert.equal(reconstruct({...event,...patch},before,after,actor,v.assertion),false,"must reject "+field+" substitution for "+event.mutation_type);
+    }
+  }
   const changed={...r,trust_generation:2};assert.equal(reconstruct(project(s,changed,service),s,changed,service,v.assertion),false);
   assert.equal(reconstruct(project(r,r,service),r,r,service,v.assertion),false);
   assert.equal(reconstruct(project(null,{...s,session_nonce:v.assertion.server_challenge},subject),null,{...s,session_nonce:v.assertion.server_challenge},subject,v.assertion),false);
