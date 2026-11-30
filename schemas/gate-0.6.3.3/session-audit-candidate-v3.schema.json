@@ -1,0 +1,463 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Isolated candidate session audit projection; NOT a complete registry or event envelope",
+  "$defs": {
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_token",
+        "session_registration_id",
+        "cluster_id",
+        "database_oid",
+        "role_oid",
+        "backend_pid",
+        "backend_start",
+        "session_nonce",
+        "login_binding_id",
+        "mapping_id",
+        "mapping_version",
+        "login_epoch",
+        "credential_generation",
+        "authn_generation",
+        "trust_generation",
+        "trust_manifest_sha256",
+        "broker_key_id",
+        "assertion_jti",
+        "idp_issuer",
+        "idp_jti",
+        "registered_at",
+        "tenant_id",
+        "business_unit_id",
+        "registration_state",
+        "retired_at",
+        "retirement_reason"
+      ],
+      "properties": {
+        "schema_token": {
+          "const": "cephas.powerops.session-state.v1"
+        },
+        "session_registration_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "cluster_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "database_oid": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "role_oid": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "backend_pid": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "backend_start": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+        },
+        "session_nonce": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
+        },
+        "login_binding_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "mapping_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "mapping_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "login_epoch": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "credential_generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "authn_generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "trust_generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "trust_manifest_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "broker_key_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[!-~]+$(?![\\s\\S])"
+        },
+        "assertion_jti": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "idp_issuer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^[!-~]+$(?![\\s\\S])"
+        },
+        "idp_jti": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 256,
+          "pattern": "^[!-~]+$(?![\\s\\S])"
+        },
+        "registered_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+        },
+        "tenant_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "business_unit_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "registration_state": {
+          "enum": [
+            "active",
+            "retired"
+          ]
+        },
+        "retired_at": {
+          "oneOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "retirement_reason": {
+          "enum": [
+            "not_retired",
+            "disconnect",
+            "terminated",
+            "revoked",
+            "credential_rotated",
+            "trust_rotated",
+            "reconciled"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "registration_state": {
+                "const": "active"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "retired_at": {
+                "type": "null"
+              },
+              "retirement_reason": {
+                "const": "not_retired"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "retired_at": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+              },
+              "retirement_reason": {
+                "enum": [
+                  "disconnect",
+                  "terminated",
+                  "revoked",
+                  "credential_rotated",
+                  "trust_rotated",
+                  "reconciled"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_token",
+        "mutation_id",
+        "operation_id",
+        "mutation_type",
+        "event_type",
+        "actor_kind",
+        "actor_principal_id",
+        "actor_login_binding_id",
+        "actor_mapping_version",
+        "scope_kind",
+        "tenant_id",
+        "business_unit_id",
+        "prior_state_digest",
+        "resulting_state_digest",
+        "prior_status",
+        "resulting_status",
+        "session_registration_id",
+        "cluster_id",
+        "session_nonce",
+        "login_binding_id",
+        "mapping_id",
+        "mapping_version",
+        "assertion_jti",
+        "idp_issuer",
+        "idp_jti",
+        "trust_generation",
+        "trust_manifest_sha256",
+        "broker_key_id",
+        "reason_code"
+      ],
+      "properties": {
+        "schema_token": {
+          "const": "cephas.powerops.session-audit-candidate.v3"
+        },
+        "mutation_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "operation_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "mutation_type": {
+          "enum": [
+            "session_registration.created",
+            "session_registration.retired"
+          ]
+        },
+        "event_type": {
+          "enum": [
+            "identity.session-registration-created",
+            "identity.session-registration-retired"
+          ]
+        },
+        "actor_kind": {
+          "enum": [
+            "authenticated_principal",
+            "provisioned_lifecycle_service"
+          ]
+        },
+        "actor_principal_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "actor_login_binding_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "actor_mapping_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "scope_kind": {
+          "const": "tenant_business_unit"
+        },
+        "tenant_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "business_unit_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "prior_state_digest": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "resulting_state_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "prior_status": {
+          "enum": [
+            null,
+            "active"
+          ]
+        },
+        "resulting_status": {
+          "enum": [
+            "active",
+            "retired"
+          ]
+        },
+        "session_registration_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "cluster_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "session_nonce": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
+        },
+        "login_binding_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "mapping_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "mapping_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "assertion_jti": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "idp_issuer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^[!-~]+$(?![\\s\\S])"
+        },
+        "idp_jti": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 256,
+          "pattern": "^[!-~]+$(?![\\s\\S])"
+        },
+        "trust_generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "trust_manifest_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "broker_key_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[!-~]+$(?![\\s\\S])"
+        },
+        "reason_code": {
+          "enum": [
+            "REGISTERED",
+            "DISCONNECT",
+            "TERMINATED",
+            "REVOKED",
+            "CREDENTIAL_ROTATED",
+            "TRUST_ROTATED",
+            "RECONCILED"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mutation_type": {
+                "const": "session_registration.created"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "event_type": {
+                "const": "identity.session-registration-created"
+              },
+              "actor_kind": {
+                "const": "authenticated_principal"
+              },
+              "prior_state_digest": {
+                "type": "null"
+              },
+              "prior_status": {
+                "type": "null"
+              },
+              "resulting_status": {
+                "const": "active"
+              },
+              "reason_code": {
+                "const": "REGISTERED"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "event_type": {
+                "const": "identity.session-registration-retired"
+              },
+              "actor_kind": {
+                "const": "provisioned_lifecycle_service"
+              },
+              "prior_state_digest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "prior_status": {
+                "const": "active"
+              },
+              "resulting_status": {
+                "const": "retired"
+              },
+              "reason_code": {
+                "enum": [
+                  "DISCONNECT",
+                  "TERMINATED",
+                  "REVOKED",
+                  "CREDENTIAL_ROTATED",
+                  "TRUST_ROTATED",
+                  "RECONCILED"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
