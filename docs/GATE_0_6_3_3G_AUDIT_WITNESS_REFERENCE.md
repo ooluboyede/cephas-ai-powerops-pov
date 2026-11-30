@@ -1,0 +1,24 @@
+# Gate 0.6.3.3G — Audit-chain and trust-witness reference validation
+
+Status: candidate reference tests, not durable witness or runtime acceptance.
+Parent 9116f403130cc8e7eca11ece4dbc5ed71ce396ec; CI #369 succeeded on parent. PR #20 remains draft.
+
+## AW-01–03: explicit continuity candidate
+
+Inspected src/ml-registry-postgres.js appendAudit and verifyAuditChain, and canonical in src/ml-governance.js. Historical descriptor is exactly sequence, tenantId, businessUnitId, eventType, payload, actorId, previousHash; SHA-256 of existing canonical() output; genesis string GENESIS. No modification to historical serializer, schema, adapter or audit bytes. Existing sequence conversion uses Number; reject unsafe integers in proposed new format rather than silently rounding.
+
+Candidate continuation for a nonempty verified legacy tenant/BU chain: closed transition descriptor binds cluster UUID, tenant/BU UUID, new stream UUID, exact legacy sequence and head digest. Require independent evidence of that exact legacy head before transition; no reset to genesis, no rewriting old events. First new sequence equals legacy sequence + 1; predecessor equals legacy head. Each new descriptor binds schema, cluster, scope, stream, sequence, previous event digest, immutable transition digest, exact canonical event-payload digest, manifest digest, event UUID. Digest domain ASCII CEPHAS-POWEROPS-AUDIT-CHAIN-CANDIDATE-V3 plus NUL plus JCS canonical descriptor bytes. Compare independently verified final checkpoint to detect truncation and recomputed forks. Historical legacy canonical() is used unchanged. New descriptor JCS test compares two existing libraries.
+
+The reference test uses synthetic payloads, manifests, anchor and final checkpoint; does not verify a real independently signed checkpoint or replace Gate F semantic verification. It is a candidate transition design only. Global chain, empty genesis, mixed V2/V3 payload routing, full closed envelope, signed transition approval, unique event identity across legacy/new streams, persistent chain-head CAS under ranks 16–19, transaction/outbox atomicity and complete historical verification still need authoritative integration. No quarantined stream can reopen. Do not substitute this fixture for the earlier F-06 WAL ledger-before-ack requirement. The logical decoding consumer remains unimplemented.
+
+## AW-04–06: witness candidate
+
+Reference tests use generated, ephemeral Ed25519 test keys; no customer or commercial signing keys. Verify closed manifest/receipt schemas, both canonicalizers, signatures and exact nonce/floor/digest matching, expiry and 30-second maximum receipt lifetime, predecessor generation+digest CAS, retained key identity and revoked-key non-reuse. Reject stale CAS, skipped generation, invalid predecessor, duplicate keys, unavailable receipt, missing expected floor, expired receipt and altered signature-bound fields. Reference CAS is in memory and synchronous; no persistence, real race, restart, fsync, all-node fencing, independent recovery or network timeout behavior is demonstrated. Fixture uses fixed microsecond timestamps at whole-second values; runtime must implement exact microsecond arithmetic and strict raw-byte parser before approval.
+
+Production candidate decision remains separately administered customer witness behind an authenticated service. Persistence/provider and independent anti-rollback evidence remain unselected. Require append-only durable CAS, signed fresh read after commit, separate backup/recovery domain, independently verified monotonic checkpoint or equivalent external anchoring, no fallback to local cached head, and explicit single-instance maintenance fencing. A signed fresh receipt from a rolled-back witness is insufficient without independently established floor; admission test explicitly receives that expected floor, but does not implement its origin or persistence. Do not claim protection against compromised witness administrators or root.
+
+## QA-03 and disposition
+
+The reference test is isolated in test/gate-0.6.3.3-audit-witness-reference.test.cjs; no application source, migration, existing schema or runtime authority change. Full local Node dependencies are unavailable; CI must execute tests. Existing candidate contracts remain unapproved. Remaining blocker set includes source-level startup/parallel/HBA patch feasibility, strict parser and provider pin, actual witness persistence/fencing, replay horizon, integrated manifest/actor/causal/chain verification, native protected DDL and lock proof, audit ledger consumer and real crash/failover. No design closure, runtime approval, merge, deployment, or live IBEDC integration. AMI/GIS roadmap unchanged.
+
+Next acceptance action: verify exact-commit CI, prepare a consolidated independent design review brief with explicit open findings and obtain reviewer disposition before further runtime work. Do not invent another sequence of approved gates.
