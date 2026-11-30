@@ -43,32 +43,7 @@ CREATE TABLE powerops_authority_fixture.session_registration (
     authn_generation bigint NOT NULL CHECK (authn_generation BETWEEN 1 AND 9007199254740991),
     credential_generation bigint NOT NULL CHECK (credential_generation BETWEEN 1 AND 9007199254740991),
     trust_generation bigint NOT NULL CHECK (trust_generation BETWEEN 1 AND 9007199254740991),
-    trust_manifest_sha256 text COLLATE "C" NOT NULL CHECK (octet_length(trust_manifest_sha256) = 64 AND trust_manifest_sha256 ~ '^[a-f0-9]{64}
-    broker_key_id text COLLATE "C" NOT NULL CHECK (octet_length(broker_key_id) BETWEEN 1 AND 128),
-    assertion_jti uuid NOT NULL,
-    idp_issuer text COLLATE "C" NOT NULL CHECK (octet_length(idp_issuer) BETWEEN 1 AND 512),
-    idp_jti text COLLATE "C" NOT NULL CHECK (octet_length(idp_jti) BETWEEN 16 AND 256),
-    registered_at timestamptz NOT NULL CHECK (isfinite(registered_at)),
-    registration_state text NOT NULL CHECK (registration_state IN ('active','retired')),
-    retired_at timestamptz,
-    retirement_reason text NOT NULL,
-    UNIQUE (cluster_id, database_oid, role_oid, backend_pid, backend_start, session_nonce),
-    CHECK ((registration_state = 'active' AND retired_at IS NULL AND retirement_reason = 'not_retired')
-       OR (registration_state = 'retired' AND retired_at IS NOT NULL AND isfinite(retired_at)
-           AND retired_at >= registered_at AND retirement_reason IN
-           ('disconnect','terminated','revoked','credential_rotated','trust_rotated','reconciled')))
-);
-CREATE UNIQUE INDEX fixture_one_active_backend
-ON powerops_authority_fixture.session_registration
-(cluster_id, database_oid, role_oid, backend_pid, backend_start)
-WHERE registration_state = 'active';
-REVOKE ALL ON ALL TABLES IN SCHEMA powerops_authority_fixture FROM PUBLIC;
-RESET ROLE;
-COMMIT;
--- No SQL registration function, trigger, grant to runtime, or production
--- migration. Audit integration, final parent identity mapping, native
--- enforcement and runtime proofs remain mandatory.
-),
+    trust_manifest_sha256 text COLLATE "C" NOT NULL CHECK (octet_length(trust_manifest_sha256) = 64 AND trust_manifest_sha256 !~ '[^a-f0-9]'),
     tenant_id uuid NOT NULL,
     business_unit_id uuid NOT NULL,
     broker_key_id text COLLATE "C" NOT NULL CHECK (octet_length(broker_key_id) BETWEEN 1 AND 128),

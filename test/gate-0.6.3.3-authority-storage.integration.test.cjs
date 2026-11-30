@@ -37,3 +37,15 @@ test("disposable stock PostgreSQL authority storage constraints and privilege de
   try{if(probe)await probe.end();if(db)await db.end();if(createdDB)await admin.query("DROP DATABASE "+dbname+" WITH (FORCE)");if(createdRole)await admin.query("DROP ROLE "+role);if(installed)await admin.query("DROP ROLE "+owner);}finally{await admin.end();}
  }
 });
+
+test("authority storage fixture v2 changes only the three intended columns",()=>{
+ const root=path.join(__dirname,"../docs/prototypes/gate-0.6.3.3");
+ const original=fs.readFileSync(path.join(root,"authority-storage-candidate.sql"),"utf8");
+ const revised=fs.readFileSync(path.join(root,"authority-storage-candidate-v2.sql"),"utf8");
+ const lines=revised.split("\n");
+ const inserted=lines.filter(l=>/^    (trust_manifest_sha256|tenant_id|business_unit_id) /.test(l));
+ assert.deepEqual(inserted,["    trust_manifest_sha256 text COLLATE \"C\" NOT NULL CHECK (octet_length(trust_manifest_sha256) = 64 AND trust_manifest_sha256 !~ '[^a-f0-9]'),","    tenant_id uuid NOT NULL,","    business_unit_id uuid NOT NULL,"]);
+ assert.equal(lines.filter(l=>!/^    (trust_manifest_sha256|tenant_id|business_unit_id) /.test(l)).join("\n"),original);
+ assert.equal((revised.match(/^CREATE TABLE /gm)||[]).length,3);
+ assert.equal((revised.match(/^COMMIT;$/gm)||[]).length,1);
+});
