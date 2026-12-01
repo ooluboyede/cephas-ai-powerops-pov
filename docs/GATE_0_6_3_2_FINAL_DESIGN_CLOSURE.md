@@ -743,3 +743,143 @@ print(hashlib.sha256(('\n'.join(cpp)+'\n').encode()).hexdigest())
 #### Remaining NA-03 decision and next work
 
 Acquisition identifiers are established from upstream metadata; exact source archive and build verification remain BLOCKED by developer environment access. Numeric compatibility experiment passed; full in-process C canonicalizer is NOT implemented or selected as an approved dependency. Resolve parser/serializer resource bounds, Ryu source selection/build and integration, recursive UTF-16/string/nested-object and malformed-input corpus, two independent complete JCS oracles and exact OpenSSL build/provider/exporter checks before claiming NA-03 resolution. If access remains blocked, continue other permitted preparatory work (NA-05 machine-readable lock refinement and NA-08 native storage source reconnaissance) while tracking this explicit acquisition blocker. Do not repeatedly run CI to compensate for unavailable verified sources. This commit is Markdown only and deliberately skips full CI under §10.13; final consolidated executable/acceptance HEAD requires full CI. PR remains draft, no merge or deployment.
+
+### 10.16 NA-05 / NA-08 — source-verified lock and native-storage refinement — 2026-12-01
+
+**Status: PROPOSED, NOT EFFECTIVE.** Parent 54ccff1c7898b0c13e839647ca7c1d4489d1cda5. Preserve sections 0–9 and the existing lock-order.v1.json (blob 35328bc6037e7bd8814e5f5a2c01e30dbe0f4356). No PostgreSQL patch, migration, privilege or workflow change. Independent review approval of the consolidated amendment remains mandatory.
+
+#### A. Exact pinned source findings
+
+Inspected upstream PostgreSQL REL_16_16 commit c0534eb02de050ac1035ad7b3ad7c3f02980f153, not a different major version. All paths below resolve under https://github.com/postgres/postgres/blob/c0534eb02de050ac1035ad7b3ad7c3f02980f153/ . Source review is not execution evidence.
+
+| Source path | Blob SHA | Lines / finding |
+| --- | --- | --- |
+| src/backend/catalog/indexing.c | 522da0ac8556f7971ad907cbc57ee667e0cef2b3 | 130–139 asserts no expressions, partial predicates, exclusion or deferred uniqueness; 170–179 index insertion. CatalogTupleInsert is unsuitable for the candidate partial unique active-backend index. |
+| src/backend/executor/execMain.c | 6ba5fbd3cd236ac63975bde630dae42b36396789 | 2010–2092 ExecConstraints handles NOT NULL and CHECK via ExecRelCheck. Does not replace FK validation or index insertion. |
+| src/backend/executor/execIndexing.c | 2aaf2b1398fc15ad29767526d874c93d378a6933 | 156–204 opens indexes with RowExclusiveLock; 364–380 evaluates partial predicate; 414–438 selects uniqueness mode and calls index_insert. Immediate unique index requires UNIQUE_CHECK_YES, not partial/speculative checking. |
+| src/backend/executor/nodeModifyTable.c | e2c0cbc5097cf0f23dc4fc2f5689dd22c17a1357 | 1026 ExecConstraints; 1161 table_tuple_insert; 1167 ExecInsertIndexTuples; distinct operations. Do not invoke general ExecInsert without reviewing trigger, policy and callback reachability. |
+| src/backend/access/heap/heapam_handler.c | 5a17112c91ea5c1e3f0b0d76a15dc74acb90b83b | 241–252 heapam_tuple_insert calls heap_insert; heap write alone is insufficient. |
+| src/backend/access/index/indexam.c | 715e91e25f011158a0fa2d179a7b9bc831fc75df | 138 index_open; 218 index_insert. Native index AM entry requires correct tuple/index state and reviewed AM/opclass. |
+| src/backend/access/nbtree/nbtinsert.c | d33f814a938acb282f9cd7c8841ad511a75469da | 187–237 unique check can wait for another transaction via XactLockTableWait or speculative token; releases buffer before wait and searches again. Unique-index conflicts are transaction waits, not mere logical key comparisons. |
+| src/backend/utils/adt/ri_triggers.c | 8fc563150a383f3b648e99d89e51fb9c91c650ca | 267 RI_FKey_check; 390–431 parent lookup FOR KEY SHARE; 452 RI_FKey_check_ins. FK semantics are implemented through triggers and checks, not automatically by heap insertion. |
+| src/backend/commands/trigger.c | 6809931dfab460ab7c2b42f9dd862501ef4a89cb | 5099 AfterTriggerEndQuery; 6409–6450 RI trigger classification. Generic trigger dispatch cannot establish absence of caller-controlled callbacks. |
+| src/backend/access/transam/xact.c | 662078daf9180b47c36cf21fd0f1e5a21a6e4569 | 1440–1485 forceSyncCommit selects XLogFlush before commit-tree publication; actual fsync/WAL/crash proof still required. |
+
+Repository inspection: migrations/0002_powerops_session_identity_rls.sql (blob f2bb6100610e50ace2fe28b22ce0ce94755cbba4) defines powerops_security.db_principal_scopes keyed by db_role name with text tenant/business-unit fields. Migration 0005 (blob 308f829c96dabbf3b46453dc6091692539a97fd8) adds text principal_id. These are not the proposed protected UUID/versioned login-binding, identity-mapping and provisioning parent relations. Candidate fixture v2 (blob 5e13fead1caaa4166c18a8503c48b503ce4dd90a) has no parent FKs. It would be incorrect to claim existing parent identities, real OIDs or complete referential enforcement.
+
+#### B. NA-05 decision proposal: deliberately simpler rank-2 writer serialization
+
+For the initial single-database, non-HA prototype, propose replacing the *unapproved* three-bucket design in §10.6 with one pre-provisioned singleton row guard, acquired immediately after **all** required rank 0 and 1 parent locks, before any session/epoch row. This serializes all rank-2 mutation paths, avoids having to prove separate guard coverage for every replay key, registration UUID collision, full tuple and partial-active tuple in the initial prototype. It does not supersede binding lock-order.v1.json until independent approval. No claim that this is a scalable final architecture. Readers take SHARE, writers UPDATE; no lock upgrade. Every path touching rank 2 participates, including retirement, disablement touching sessions, reconciler, provisioning/cleanup when permitted; no bypass by legacy maintenance functions. Every writer takes the guard before its first rank-2 row read or write. All rank-0/1 parent identities for all affected sessions and scopes, including trusted lifecycle actor and causal reference requirements at their assigned ranks, must be determined and acquired without returning to a lower rank; if discovery reveals another lower-rank dependency, abort, no in-transaction retry or same-backend registration retry. Scope locks are still acquired after rank-2 resolution; no later rank-2 lock. Guard held to commit/abort. No online maintenance, no untrusted DML, no advisory locks.
+
+The following machine-readable **candidate** is included inline to avoid prematurely changing the normative schema or triggering CI. It specifies proposed logical relation/index names, NOT existing catalog OIDs. The proposed schema name and guard/parent objects do not exist in deployed migrations; they require final DDL, protected offline provisioning and exact source/API validation.
+
+~~~json
+{
+  "schema_token": "cephas.powerops.rank2-refinement-candidate.v1",
+  "status": "proposed_not_effective",
+  "parent_lock_order_blob": "35328bc6037e7bd8814e5f5a2c01e30dbe0f4356",
+  "isolation": "READ COMMITTED",
+  "prototype": "single_database_single_instance",
+  "rank": 2,
+  "subranks": [
+    {
+      "subrank": 0,
+      "relation": "powerops_authority.rank2_guard",
+      "index": "rank2_guard_pk",
+      "key": {"guard_id": 1},
+      "reader_lock": "FOR SHARE",
+      "writer_lock": "FOR UPDATE",
+      "missing_row": "deny_and_quarantine",
+      "lock_upgrade": "forbidden"
+    },
+    {
+      "subrank": 1,
+      "class": "session_registration_epoch",
+      "order": "registration_uuid_bytes_then_backend_tuple",
+      "read_lock": "FOR SHARE",
+      "write_lock": "FOR UPDATE"
+    },
+    {
+      "subrank": 2,
+      "relation": "powerops_authority.assertion_replay",
+      "unique_index": "assertion_replay_pk",
+      "key": ["assertion_jti"]
+    },
+    {
+      "subrank": 3,
+      "relation": "powerops_authority.idp_replay",
+      "unique_index": "idp_replay_pk",
+      "key": ["idp_issuer", "idp_jti"],
+      "comparison": "exact_ASCII_bytes_C_collation"
+    },
+    {
+      "subrank": 4,
+      "relation": "powerops_authority.session_registration",
+      "index_order": ["session_registration_pk", "session_backend_nonce_uq", "session_active_backend_uq"],
+      "active_predicate": "registration_state = 'active'",
+      "conflict": "abort_entire_registration_and_terminate_backend"
+    }
+  ],
+  "parent_locks": "all_rank0_then_all_rank1_before_guard",
+  "scope_locks": "all_rank3_after_complete_rank2_plan",
+  "relation_index_locks": "preopen_complete_approved_set_in_fixed_order_no_upgrade",
+  "retry_registration": "fresh_physical_backend_and_fresh_authentication_only",
+  "cleanup": "offline_fenced_only",
+  "authority_serialization": "no_advisory_locks",
+  "runtime_proof": "outstanding"
+}
+~~~
+
+**Important ordering nuance:** the rank-2 reservations are not permission to insert durable authority state before scope and remaining eligibility locks. Under exclusive guard, check exact replay/active-key absence and construct the immutable plan; acquire all required later locks and validate state before performing atomic writes. Physical unique-index insertion may occur after rank-3–19 locks only if the approved proof establishes exclusive guard coverage for every competing writer, preopened relation/index locks and no new lower-rank FK/tuple acquisition. Otherwise redesign or deny. The JSON subranks identify the intended reservation and insertion order, not a claim that an index reservation API exists. No speculative insertion, ON CONFLICT update, missing-row SELECT FOR UPDATE or assumption that the guard replaces real unique indexes. A unique violation after precheck is fatal; abort all rows/audit/outbox, terminate backend. Existing committed conflicting key also denies. Guard loss, inconsistent catalog, unapproved writer or unknown lock dependency denies. Global writer guard may hold during later audit locks; measure latency, starvation and admission pressure, timeouts must fail closed. Broader bucket concurrency is deferred until reviewed as a separate change.
+
+#### C. Abstract local lock-schedule evidence (not PostgreSQL)
+
+Executed a finite shared/exclusive-lock model in a standalone JavaScript tool environment. Four plans per scenario (two writers, two readers), acquire ordered rank 0, 1, guard, session row, scope, chain head, manifest and outbox locks, release all on completion, no upgrades. Enumerated reachable schedules with overlapping/disjoint parents, scopes and session rows.
+
+| Scenario | Reachable states | Deadlocked states |
+| --- | ---: | ---: |
+| Same parent | 464 | 0 |
+| Different parents | 2368 | 0 |
+| Shared scope | 1312 | 0 |
+| Common session row across different parents/scopes | 2368 | 0 |
+| Total | 6512 | 0 |
+
+This is a deliberately limited abstract model: does not represent PostgreSQL heavyweight relation locks, XID waits, FK triggers, MVCC, deadlock detector, multiple parent/session rows, aborts, maintenance or callback paths. Does not prove the native protocol deadlock-free. No actual PostgreSQL concurrency test performed. Reproduction logic: enumerate vectors of four program counters, each step acquires next lock if no incompatible lock held by another unfinished plan; commit releases all; visit distinct states; terminal unfinished vector without enabled step is a model deadlock. Plans use writer X / reader S for ranks 0,1,guard,session; X for rank3,17,18,19. In same-parent use one binding/mapping/scope; in different-parent use four distinct bindings/mappings and scopes s,t,s,t; shared-scope bindings a,b,a,c mappings m,n,m,o, one scope; common-session four distinct bindings/mappings/scopes and common session resource. Manifest/outbox keys distinct by transaction. Real multi-row and XID-wait evidence remains mandatory.
+
+#### D. NA-08 protected relation and native execution contract candidate
+
+Proposed namespace powerops_authority, NOLOGIN non-superuser owner powerops_authority_owner, no reachable membership for runtime/broker roles. Names below are logical design targets, not assertions of existing relations. All protected mutable tables logged, ordinary heap and immediate btree indexes only, no partitions, inheritance, generated/default callbacks, expression indexes, exclusion constraints, deferred uniqueness, arbitrary collations/opclasses, untrusted triggers/rules/RLS functions or extension-provided access methods. No user-supplied SQL/search_path. Existing runtime RLS protection must not be weakened. New private schema and privileges require separate implementation and real-login privilege closure.
+
+| Logical relation | Required keys and constraints | Assigned lock responsibility |
+| --- | --- | --- |
+| login_binding | immutable UUID PK; cluster/db/role generation and login epoch; active status | rank 0; exact protected parent |
+| identity_mapping | immutable (mapping UUID, version) PK, binding UUID parent, original principal and tenant/BU, credential/authn generation and active status | rank 1; exact mapping parent |
+| rank2_guard | singleton guard_id=1 PK, no runtime insertion/update/deletion | rank 2.0 |
+| session/epoch | protected epoch record and existing session UUID | rank 2.1; complete epoch schema outstanding |
+| assertion_replay | assertion UUID PK; finite expiry and retain_until >= expiry + 30s | rank 2.2 |
+| idp_replay | exact C-collated issuer/JTI composite PK; ASCII/length and finite retention constraints | rank 2.3 |
+| session_registration | UUID PK; unique full backend+nonce; partial unique active backend; closed lifecycle/state, nonce bytea 32, trust/identity/scope and captured epochs | rank 2.4 |
+| scope_mutex / anchor_contract / chain_head / mutation_manifest / outbox | existing normative class responsibilities; exact successor DDL and version bindings required | ranks 3,16,17,18,19 |
+
+Protected parent identity must include cluster/database/role generations and configuration generation from NA-01, exact UUID binding and immutable mapping-version reference. Proposed native equivalent FK checks: acquire parent rows at rank 0/1 with approved lock mode, re-read latest committed identity/active status under READ COMMITTED after any wait, verify child composite identity matches exact immutable version and scope, hold parent locks through durable commit. Parent deletion/key change forbidden online; disablement/reassignment through same ordered authority path and retirement; maintenance offline must verify retained references and immutable history. No FK from long-lived session to expiring replay rows. If actual SQL FK constraints are introduced, their system RI triggers and implicit KEY SHARE behavior must be explicitly reconciled with native checks and prelocked parents; native bypass of generic trigger dispatch does not automatically enforce FK. Do not claim equivalent referential integrity until deletion/update/restore tests pass.
+
+Proposed implementation sequence, subject to further source-specific review:
+1. Establish backend-local trusted internal mode only after approved startup/authentication; preopen fixed complete relation/index set by protected provisioned OIDs in deterministic order with compatible required locks; no late lock upgrade or dynamic lookup. Validate namespace, owner, persistence, AM, tuple descriptor/type OIDs, exact constraint expressions, index columns/opclass/collation/predicate/valid/ready/live/immediate flags, ACLs and dependency closure against versioned provisioning inventory. Missing or changed metadata denies. Relation/OID stability must be fenced against DDL; a name match alone is insufficient. No catalog self-certification.
+2. Acquire all parent and rank-2 guard/row locks; resolve complete scope and later lock plan. Construct server-owned tuples with checked types, finite integer microseconds and exact byte constraints. Check every NOT NULL and CHECK predicate and approved immutable parent reference; reject any unapproved callable expression. ExecConstraints/ExecRelCheck and ExecInsertIndexTuples are source anchors, not preapproved callable APIs: audit EState/ResultRelInfo initialization, expression dependencies, error-detail leakage, trigger/policy hooks and resource lifetimes. If using a dedicated reviewed internal equivalent, prove equivalence constraint by constraint.
+3. Only after all authority locks and freshness/eligibility checks, insert heap tuples through reviewed WAL-logged table/heap path, insert all index entries using immediate uniqueness enforcement; explicitly evaluate partial-active predicate, no catalog insertion shortcut, no skipped invalid indexes. Retirement UPDATE needs its own reviewed tuple/index maintenance path, including HOT eligibility and old active-index entry semantics; do not treat it as insert. Any constraint/index/FK/metadata or error cleanup failure aborts the entire transaction. Translate outward auth failure to generic FATAL 28000 without exposing row details; protected internal diagnostics subject to audit policy.
+4. Write complete changed-object manifest, events, chain-head CAS and outbox in same transaction under ranks 17–19. Recheck exact live identity and expiry after blocking waits and before commit initiation; ForceSyncCommit, fsync enabled and logged relations, no local sync override by caller. On successful commit clear internal mode and verify readiness conditions; uncertain commit means terminate, fresh upstream authentication, later trusted retirement. No user rollback undoes registration. Real WAL, crash, recovery and F-06 external ledger proof still required.
+
+#### E. Acceptance matrix and next preparatory work
+
+| Required evidence | Status |
+| --- | --- |
+| Exact source/API reconnaissance above | Partial evidence obtained |
+| Machine-readable rank-2 proposal | Inline candidate, review required |
+| Abstract lock model | 6512 reachable states, zero modeled deadlocks |
+| Final relation/index/FK schema, actual OIDs and protected configuration inventory | OPEN |
+| Exact preopen relation/index ordering, implicit-lock graph and all call paths | OPEN |
+| Real concurrent duplicate assertion/IdP/backend, different scopes, retirement, disablement, parent conflict and deadlock tests | OPEN |
+| Native constraint/index and FK-equivalent proof using actual patched server | BLOCKED pending normative approval |
+| Crash/uncertain commit, durable audit/outbox and WAL/restore/failover | OPEN |
+
+NA-05 and NA-08 remain open; this is meaningful preparatory evidence, not authorization to write security-critical PostgreSQL code. Next consolidate NA-06/07 complete immutable replay/session/actor/cleanup reconstruction and NA-09 signed audit transition/ledger schema, using exact existing contracts; persistent witness and dependency source acquisition remain explicit blockers. All prior independent findings remain tracked. No change to production source, existing schemas, workflow settings or protection. Markdown-only update deliberately skips CI under §10.13. Final exact amendment HEAD requires full validation and independent approval. PR stays draft/open/unmerged.
