@@ -507,3 +507,47 @@ At database boundary read bigint as canonical positive decimal text, validate di
 ### 10.12 Review submission boundary and remaining work
 
 This amendment addresses all eleven IDs in one location, but is deliberately incomplete at the exact blockers stated above. Do not resubmit it as a closed authoritative amendment or request runtime authorization yet. Required next preparatory work: resolve and pin dependency choices with reproducible compatibility tests; pinned source hook/constraint/framing call graph; machine-readable exact rank-2 contract; concrete independently recoverable witness implementation candidate; complete versioned audit/state/manifest/cleanup/ledger schemas and integrated reference tests, including exact sequence fixtures. Preserve baseline CI #371/#372 (100/100 on 3857db0) as evidence only for that SHA, not this proposed amendment. No runtime patch, branch merge, production deployment, customer data or control authorized. Reviewer must explicitly accept the final consolidated amendment before a bounded prototype; final independent runtime acceptance remains separate.
+
+### 10.13 Preparatory evidence and CI conservation — 2026-12-01
+
+**NA-10 local reference experiment (not independent closure).** Node.js v22.16.0, no external dependencies. Executed ten assertions in a disposable local process. All ten passed. Proposed decimal-text parsing accepts only ASCII positive integers of at most 19 digits, no leading zeros; converts to BigInt and enforces PostgreSQL signed bigint maximum. Increment at maximum fails closed. Historical numeric serialization permitted only within Number.MAX_SAFE_INTEGER. Unsafe historical sequences remain blocked pending preserved original preimage and independently reviewed compatibility verifier; the historical serializer is unchanged.
+
+Reproduction (reference experiment only; not application implementation):
+
+~~~js
+const assert = require('node:assert/strict');
+const MAX = 9223372036854775807n, SAFE = 9007199254740991n;
+function parse(s) {
+  if (typeof s !== 'string' || s.length > 19 ||
+      !/^[1-9][0-9]*$/.test(s) || /[^0-9]/.test(s))
+    throw new Error('invalid sequence');
+  const n = BigInt(s);
+  if (n > MAX) throw new Error('overflow');
+  return n;
+}
+function next(s) {
+  const n = parse(s);
+  if (n === MAX) throw new Error('overflow');
+  return (n + 1n).toString();
+}
+function legacyNumber(s) {
+  const n = parse(s);
+  if (n > SAFE) throw new Error('legacy precision unavailable');
+  return Number(n);
+}
+assert.equal(legacyNumber('9007199254740991'), 9007199254740991);
+assert.equal(next('9007199254740991'), '9007199254740992');
+assert.throws(() => legacyNumber('9007199254740992'));
+assert.equal(next('9007199254740992'), '9007199254740993');
+assert.equal(parse('9223372036854775807'), MAX);
+assert.throws(() => next('9223372036854775807'));
+assert.throws(() => parse('9223372036854775808'));
+for (const s of ['0','01','+1','-1','1.0','1e3','1\n',' 1','1 ','','１２'])
+  assert.throws(() => parse(s));
+assert.throws(() => parse(9007199254740992));
+assert.equal(parse('9007199254740993') - parse('9007199254740992'), 1n);
+~~~
+
+The local experiment establishes boundary arithmetic only. Actual PostgreSQL bigint transport, complete historical chain verification and approved new sequence schema remain open. Do not mark F-33A-11 or NA-10 closed.
+
+**CI conservation policy for this draft PR.** CI #373 succeeded on 293e6128b796da36576e2a159815e1c1074aeefa. During normative drafting, use PR comments where adequate, and explicit [skip ci] commit annotation only on verified Markdown-only changes to this draft branch. Do not change workflow triggers, required check names, branch protection or report skipped checks as successful. No blanket docs-directory exclusion (docs/prototypes includes executable C/SQL). Executable, schema, migration or workflow changes require consolidated local validation and an unskipped full workflow. Local experiments documented here do not create a CI pass. Before independent final amendment reassessment and any implementation authorization, run full CI on exact consolidated amendment HEAD; before eventual merge, require full CI on exact eligible head and independent approval. No skipped-check merge, no author-side override. The API reports protected=false for the checked branches and an empty ruleset list, but detailed protection endpoint access was denied/unsupported; no comprehensive protection claim is made. PR stays draft/open/unmerged. This commit is Markdown only; CI deliberately deferred.
