@@ -551,3 +551,102 @@ assert.equal(parse('9007199254740993') - parse('9007199254740992'), 1n);
 The local experiment establishes boundary arithmetic only. Actual PostgreSQL bigint transport, complete historical chain verification and approved new sequence schema remain open. Do not mark F-33A-11 or NA-10 closed.
 
 **CI conservation policy for this draft PR.** CI #373 succeeded on 293e6128b796da36576e2a159815e1c1074aeefa. During normative drafting, use PR comments where adequate, and explicit [skip ci] commit annotation only on verified Markdown-only changes to this draft branch. Do not change workflow triggers, required check names, branch protection or report skipped checks as successful. No blanket docs-directory exclusion (docs/prototypes includes executable C/SQL). Executable, schema, migration or workflow changes require consolidated local validation and an unskipped full workflow. Local experiments documented here do not create a CI pass. Before independent final amendment reassessment and any implementation authorization, run full CI on exact consolidated amendment HEAD; before eventual merge, require full CI on exact eligible head and independent approval. No skipped-check merge, no author-side override. The API reports protected=false for the checked branches and an empty ruleset list, but detailed protection endpoint access was denied/unsupported; no comprehensive protection claim is made. PR stays draft/open/unmerged. This commit is Markdown only; CI deliberately deferred.
+
+### 10.14 NA-03 dependency-selection evidence — 2026-12-01
+
+**Status: preparatory evaluation only; not an effective normative amendment.** Baseline 77cd6c32a3b6e211d8e7434301d5cdb6eb87726a. No application, schema, migration, workflow or PostgreSQL patch change. Preserve the §10.4 blocker until the exact dependencies and build are independently accepted.
+
+**Parser shortlist:** Jansson, length-aware json_loadb with JSON_REJECT_DUPLICATES, strict end-of-input checking, no JSON_ALLOW_NUL and no permissive flags. Official API: https://jansson.readthedocs.io/en/stable/apiref.html . Inspected tagged header files at https://github.com/akheron/jansson/blob/v2.14/src/jansson.h (blob 391c85e9cce2f48f1283a372a86cd09f7f4ee216) and https://github.com/akheron/jansson/blob/v2.15.1/src/jansson.h (blob 3ca0d73f896ad80a78298eddaf78793c64d79258). Both define JSON_REJECT_DUPLICATES=0x1, JSON_DISABLE_EOF_CHECK=0x2, JSON_COMPACT=0x20, JSON_SORT_KEYS=0x80. Candidate acquisition version 2.15.1, subject to full source release verification, security review and reproducible build; observed/tested version is **2.14 only**, not 2.15.1. Do not infer complete safety from API flags.
+
+Local Debian runtime, libjansson4 package 2.14-2+b3, loaded library /usr/lib/x86_64-linux-gnu/libjansson.so.4.14.0 SHA-256 424135d01f0f2f957bd61d6a56f5f0cf7afa146a677a216173f1a20e8cd1ad8e. Python ctypes called actual C exports json_loadb/json_delete; no installed development header, no compiled C integration. 16/16 expected parser outcomes:
+- accepted: valid object, array root, escaped valid key, valid non-ASCII string, whitespace-bearing object;
+- rejected: literal duplicate, escaped decoded duplicate, nested escaped duplicate, invalid UTF-8, overlong UTF-8, lone surrogate, raw NUL, escaped NUL, trailing second object, trailing NUL, truncated object.
+Parser acceptance is not authentication acceptance. Array root, whitespace/noncanonical bytes and schema-incompatible non-ASCII must be rejected by the later exact closed-schema/canonical byte checks. Require 16 KiB raw cap before allocation, lexical depth limit and resource allocation limits before recursive parse, exact schema/type/value checks, raw canonical byte equality, strict calendar/time microseconds, single-use nonce/identity/TLS checks. Full parser fuzzing, memory/allocator bounds, nesting limit, invalid flag regression and source build remain unproved.
+
+**Canonicalization experiment:** Jansson compact+sorted output, Python compact ASCII-key sorting and Node.js v22.16.0 explicit lexicographic key ordering all reproduced the existing restricted ASCII/safe-integer V3 assertion signing preimage: 1097 bytes, SHA-256 f4d34e3f6a36abaf11690f59a93fc22cf148707bf4308678369760c598eae16e. The existing signature verified through Python cryptography against the fixture public key. These are fixture-specific checks, not three fully general JCS implementations. Jansson serializer failed all three intentionally selected general RFC 8785 conformance probes: UTF-16 ordering of U+1F600 versus U+E000 (orders by UTF-8 instead); integer-valued real 1.0 emitted as 1.0 instead of 1; control U+000F emitted as uppercase \u000F instead of lowercase \u000f. **Do not select JSON_SORT_KEYS|JSON_COMPACT as general JCS**. A restricted wire serializer could be valid only on an explicitly closed ASCII/safe-integer domain, but reviewer requires full RFC 8785 implementation and this does not remove that condition. Full C-compatible canonicalizer remains unselected. Evaluate a maintained implementation with exact UTF-16 ordering, recursive ordering, ECMAScript number formatting and strict escaping (RFC 8785 https://www.rfc-editor.org/rfc/rfc8785.html); pin source, license, transitive dependencies, compiler/build flags; run standard Appendix B number vectors, Unicode and nested-object corpus, and compare two independently implemented JCS oracles. Existing Node libraries remain reference test dependencies, not a proposal to embed Node in PostgreSQL.
+
+**OpenSSL candidate:** select 3.5 LTS release family and propose exact acquisition release 3.5.9 (official downloads https://openssl-library.org/source/ lists release 2026-09-29 and LTS end 2030-04-08). Obtain official archive SHA-256 and verify detached release signature using independently validated publisher key; archive checksum endpoint could not be retrieved in this session. No verified source archive/build pin or downloaded source claimed. Local gcc 14.2.0 and OpenSSL headers 3.5.7/runtime 3.5.5 mismatch persists, despite package metadata reporting libssl-dev and libssl3t64 3.5.7-1~deb13u2. Actual loaded libcrypto.so.3 SHA-256 817bad46d13343da6b96045a0629d2d675f21f5d5aacf5546ab9d424fb601e2c. Package versions alone do not establish runtime identity. Reject mismatched headers/loaded libraries; isolated source build must record source digest, Configure flags, compiler, installed header/library digests, runtime provider identity, dynamic linkage and explicit default-provider property selection. Keep tested pure Ed25519 one-shot EVP API; no FIPS claim. Run RFC 8032 known answer, altered signature, unavailable provider and actual TLS 1.3 exporter tests on the exact matched build before approval.
+
+Reproduction of local parser/serialization probes from repository root (reference test, not runtime code; use only the local 2.14 library with observed ABI and flags; in C integration use actual pinned header and json_decref):
+
+~~~python
+import ctypes as c, ctypes.util, json, hashlib, base64, subprocess
+from pathlib import Path
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+
+j = c.CDLL(ctypes.util.find_library("jansson"))
+libc = c.CDLL(None)
+j.jansson_version_str.restype = c.c_char_p
+assert j.jansson_version_str() == b"2.14"
+j.json_loadb.argtypes = [c.c_char_p, c.c_size_t, c.c_size_t, c.c_void_p]
+j.json_loadb.restype = c.c_void_p
+j.json_delete.argtypes = [c.c_void_p]
+j.json_delete.restype = None
+j.json_dumps.argtypes = [c.c_void_p, c.c_size_t]
+j.json_dumps.restype = c.c_void_p
+libc.free.argtypes = [c.c_void_p]
+libc.free.restype = None
+
+cases = [
+ ("valid", b'{"a":1}', True),
+ ("duplicate", b'{"a":1,"a":2}', False),
+ ("escaped duplicate", br'{"a":1,"\u0061":2}', False),
+ ("nested duplicate", br'{"o":{"a":1,"\u0061":2}}', False),
+ ("invalid UTF8", b'{"a":"\xff"}', False),
+ ("overlong UTF8", b'{"a":"\xc0\xaf"}', False),
+ ("unpaired surrogate", br'{"a":"\ud800"}', False),
+ ("raw NUL", b'{"a":"a\x00b"}', False),
+ ("escaped NUL", br'{"a":"a\u0000b"}', False),
+ ("trailing object", b'{"a":1}{}', False),
+ ("trailing NUL", b'{"a":1}\x00', False),
+ ("truncated", b'{"a":', False),
+ ("array root", b'[]', True),
+ ("escaped valid key", br'{"\u0061":1}', True),
+ ("valid Unicode", b'{"a":"\xe2\x82\xac"}', True),
+ ("whitespace", b' {"a":1} ', True),
+]
+for name, raw, expected in cases:
+    p = j.json_loadb(raw, len(raw), 1, None)
+    got = bool(p)
+    if p:
+        j.json_delete(p)
+    assert got == expected, name
+
+def dump(raw):
+    p = j.json_loadb(raw, len(raw), 1, None)
+    assert p
+    try:
+        out = j.json_dumps(p, 0x20 | 0x80)
+        assert out
+        try:
+            return c.string_at(out)
+        finally:
+            libc.free(out)
+    finally:
+        j.json_delete(p)
+
+v = json.loads(Path("schemas/gate-0.6.3.3/broker-v3-vector.json").read_text())
+a = dict(v["assertion"])
+sig = base64.urlsafe_b64decode(a.pop("signature_base64url") + "==")
+raw = json.dumps(a).encode()
+py = json.dumps(a, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+node = subprocess.check_output([
+    "node", "-e",
+    'const fs=require("fs"),a=JSON.parse(fs.readFileSync(0,"utf8"));'
+    'process.stdout.write(JSON.stringify(Object.fromEntries('
+    'Object.entries(a).sort(([a],[b])=>a<b?-1:a>b?1:0))))'
+], input=raw)
+assert py == dump(raw) == node
+pre = b"CEPHAS-POWEROPS-SESSION-REGISTRATION-V3\x00" + py
+assert len(pre) == v["preimage_length"] == 1097
+assert hashlib.sha256(pre).hexdigest() == v["preimage_sha256"]
+Ed25519PublicKey.from_public_bytes(bytes.fromhex(v["public_key_hex"])).verify(sig, pre)
+for raw, expected in [
+    ('{"\ue000":1,"😀":2}'.encode(), '{"😀":2,"\ue000":1}'.encode()),
+    (b'{"n":1.0}', b'{"n":1}'),
+    (br'{"s":"\u000f"}', br'{"s":"\u000f"}'),
+]:
+    assert dump(raw) != expected  # Known nonconformance, NOT a JCS pass.
+~~~
+
+Local execution used the exact signed assertion fields retrieved from the pinned fixture, not a checked-out full repository. The repository-root reproduction above substitutes reading the existing fixture file for those copied values. No full suite or source build performed. **NA-03 remains BLOCKED**: supported parser candidate identified and its older runtime behavior verified; general JCS candidate and matching OpenSSL acquisition/build attestations still outstanding. Do not grant runtime implementation authorization on this basis. Next preparatory action: obtain verified source artifacts and a conforming full canonicalizer candidate, then run bounded C integration tests; no repeated CI for Markdown-only evidence. No change to §0–9 or historical schemas.
