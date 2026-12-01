@@ -650,3 +650,96 @@ for raw, expected in [
 ~~~
 
 Local execution used the exact signed assertion fields retrieved from the pinned fixture, not a checked-out full repository. The repository-root reproduction above substitutes reading the existing fixture file for those copied values. No full suite or source build performed. **NA-03 remains BLOCKED**: supported parser candidate identified and its older runtime behavior verified; general JCS candidate and matching OpenSSL acquisition/build attestations still outstanding. Do not grant runtime implementation authorization on this basis. Next preparatory action: obtain verified source artifacts and a conforming full canonicalizer candidate, then run bounded C integration tests; no repeated CI for Markdown-only evidence. No change to §0–9 or historical schemas.
+
+### 10.15 NA-03 source acquisition locks and numeric conformance experiment — 2026-12-01
+
+**Status: preparatory evidence only; no implementation authorization.** Parent 6ec6ee9e83f74c637e5df5be0fd7f0c0fdc817a5. Preserve §10.4 and §10.14 blockers.
+
+#### Release acquisition identifiers
+
+Retrieved official upstream GitHub release metadata and annotated tag objects through the GitHub API. These expected hashes are acquisition metadata, NOT local archive verification or an independent publisher-signature check.
+
+| Candidate | Annotated tag object | Source commit | Release asset SHA-256 (API metadata) |
+| --- | --- | --- | --- |
+| Jansson v2.15.1 | 1749b187dc516909df82a2769a990078230c6a76 | dbb5fb3636e155fccfce4cd215de752779bd6971 | 0c7114dc0b2d22a670724a1f95922029d7077c19dbf79a584cb8084d2f267f2f |
+| OpenSSL openssl-3.5.9 | d0ca66a1abe52545f14eca635c648932fcde5615 | 45e844fa2a14ec92d146bd8f5778ac130b6625fb | 603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a |
+
+Sources: https://api.github.com/repos/akheron/jansson/releases/tags/v2.15.1 and https://api.github.com/repos/openssl/openssl/releases/tags/openssl-3.5.9 . Jansson release date 2026-07-01; asset jansson-2.15.1.tar.gz, 623952 bytes. OpenSSL release date 2026-09-29; asset openssl-3.5.9.tar.gz, 53279637 bytes. GitHub reports the Jansson tag verified/valid and the OpenSSL tag unverified/unknown_key; these are API statuses, not author-side cryptographic verification. Detached signature metadata: Jansson .tar.gz.asc SHA-256 0565dadd1dec2b4e4b0025477ad929a5711795fc6ad6369e9f81cf4253d7f3d2; OpenSSL .tar.gz.asc SHA-256 bdccf2057a7c4ae377b40e832cb8c632ae8b532d4fb64cc7b843066eee748f89. Local curl attempts failed with host-resolution errors (GitHub and raw.githubusercontent.com); browser asset access also failed. No archive obtained, no source build performed. Do not claim the release assets or signatures have been locally verified.
+
+Next acquisition acceptance: download the two exact release assets and detached signatures in authorized developer environment; verify sizes and SHA-256 against these metadata; independently verify publisher key fingerprints and detached signatures, and verify expected source provenance before unpacking/building. Build in isolated prefix with fixed compiler/configuration, reproducible logs and test results, matching OpenSSL headers and actual loaded libraries/provider, no system library fallback. Maintain licenses, SBOM and complete build/artifact digests. Recheck upstream security advisories before accepting these versions. No approval of an unavailable artifact.
+
+#### C-compatible JCS candidate architecture
+
+Propose a narrowly bounded in-process C implementation: pinned Jansson parser with JSON_REJECT_DUPLICATES and pre-parse size/depth/resource controls; separate recursive JCS serializer; exact UTF-16 code-unit property ordering, RFC 8785 escaping and verified shortest IEEE binary64 number conversion with ECMAScript notation thresholds. Consider Ryu's C d2s_buffered_n as the number component, not the entire JCS implementation. RFC 8785 cites Ryu at commit 27d3c55; resolved full upstream SHA 27d3c5514a029225a960fc49a9dda9d58508b40c, GitHub commit verification reported valid. Inspected ryu/ryu.h blob 558822ab8bf16e55d6f05317c8afb9babd85e406, exposes bounded caller-buffer d2s_buffered_n(double,char*); Apache 2.0 or Boost 1.0 licensing indicated. Source https://github.com/ulfjack/ryu/tree/27d3c5514a029225a960fc49a9dda9d58508b40c ; RFC https://www.rfc-editor.org/rfc/rfc8785.html . Require security/maintenance review, full pinned-source inventory, exact output buffer bound and build evidence before adopting. The historical RFC-cited commit is a reconnaissance baseline, not a claim that this old commit is the preferred supported release. No Ryu code compiled in this experiment.
+
+Keep duplicate decoded-key rejection before map construction, preserve Unicode scalars without normalization, disallow lone surrogate, invalid UTF-8, nonfinite numbers and out-of-domain integer rounding, retain exact raw canonical-byte check on signed wire objects. Jansson integer/real representation must not silently round protected identity/generation values. Full generic JCS input policy (including U+0000 behavior and large binary64 values) must be reconciled with strict application-specific schema constraints. Do not claim the strict broker subset accepts all general JCS inputs. No embedding Node, external process or C++ runtime into PostgreSQL is selected; the standalone C++ experiment below is a numeric oracle candidate only. No security-critical patch work.
+
+#### Actual standalone numerical compatibility experiment
+
+Local g++ (Debian 14.2.0-19) 14.2.0, C++17, -O2 -Wall -Wextra -Werror. Used std::to_chars scientific shortest representation with explicit ECMAScript decimal/exponent formatting, rejecting nonfinite binary64 and normalizing signed zero. Independent comparison against Node.js v22.16.0 JSON.stringify on identical binary64 bit patterns. Executed 26 fixed RFC Appendix B cases (including invalid nonfinite values), 11372 distinct positive/negative neighboring bit patterns around powers of ten, and 100000 deterministic pseudorandom 64-bit patterns. 111398 total comparisons; zero mismatches with V8, zero mismatches with fixed expectations. Input corpus SHA-256 f0a78eeb1bdc250f79c1056f22b3a2b849bd4a7218fd353085f863513d75352d; newline-delimited output SHA-256 db1bd1ea1b46ce21ff8ea3eb21ff696400ff2c8597d958b8266643c9e3374a01. Not exhaustive binary64 proof; this is NOT a test of Ryu, Jansson 2.15.1 or complete RFC 8785 implementation. V8 is one independent number oracle; existing two-library JCS tests and RFC fixtures still required.
+
+Reproduction: save following standalone source as number_probe.cpp in a disposable local directory. Compile g++ -std=c++17 -O2 -Wall -Wextra -Werror number_probe.cpp -o number_probe.
+
+~~~cpp
+#include <charconv>
+#include <cmath>
+#include <cstdint>
+#include <cstring>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+#include <limits>
+static_assert(sizeof(double)==8 && std::numeric_limits<double>::is_iec559);
+std::string format(double x) {
+ if(!std::isfinite(x)) return "REJECT";
+ if(x==0) return "0";
+ bool neg=std::signbit(x); if(neg)x=-x;
+ char buf[128]; auto r=std::to_chars(buf,buf+sizeof(buf),x,std::chars_format::scientific);
+ if(r.ec!=std::errc()) throw std::runtime_error("to_chars");
+ std::string s(buf,r.ptr); auto ep=s.find('e'); if(ep==std::string::npos)throw std::runtime_error("exponent");
+ int e=std::stoi(s.substr(ep+1)); std::string d=s.substr(0,ep);auto dot=d.find('.');if(dot!=std::string::npos)d.erase(dot,1);
+ std::string out;
+ if(e>=-6&&e<21){int n=e+1;if(n<=0)out="0."+std::string(-n,'0')+d;else if((size_t)n>=d.size())out=d+std::string(n-d.size(),'0');else out=d.substr(0,n)+"."+d.substr(n);}
+ else {out=d.substr(0,1);if(d.size()>1)out+="."+d.substr(1);out+="e";if(e>=0)out+="+";out+=std::to_string(e);}
+ return neg?"-"+out:out;
+}
+int main(){std::string h;while(std::cin>>h){uint64_t u=std::stoull(h,nullptr,16);double d;std::memcpy(&d,&u,8);std::cout<<format(d)<<'\n';}}
+~~~
+
+Reproduce corpus and compare from same directory with Python 3 and Node 22.16.0 (path to binary adjusted from local temporary directory; test data unchanged):
+
+~~~python
+import random,struct,subprocess,hashlib
+r=random.Random(8785)
+known={
+'0000000000000000':'0','8000000000000000':'0','0000000000000001':'5e-324','8000000000000001':'-5e-324',
+'7fefffffffffffff':'1.7976931348623157e+308','ffefffffffffffff':'-1.7976931348623157e+308',
+'4340000000000000':'9007199254740992','c340000000000000':'-9007199254740992','4430000000000000':'295147905179352830000',
+'7fffffffffffffff':'REJECT','7ff0000000000000':'REJECT',
+'44b52d02c7e14af5':'9.999999999999997e+22','44b52d02c7e14af6':'1e+23','44b52d02c7e14af7':'1.0000000000000001e+23',
+'444b1ae4d6e2ef4e':'999999999999999700000','444b1ae4d6e2ef4f':'999999999999999900000','444b1ae4d6e2ef50':'1e+21',
+'3eb0c6f7a0b5ed8c':'9.999999999999997e-7','3eb0c6f7a0b5ed8d':'0.000001',
+'41b3de4355555553':'333333333.3333332','41b3de4355555554':'333333333.33333325','41b3de4355555555':'333333333.3333333','41b3de4355555556':'333333333.3333334','41b3de4355555557':'333333333.33333343',
+'becbf647612f3696':'-0.0000033333333333333333','43143ff3c1cb0959':'1424953923781206.2'}
+bound=set()
+for e in range(-323,309):
+    u=int.from_bytes(struct.pack('>d',10.0**e),'big')
+    for delta in range(-4,5):
+        if 0<=u+delta<2**63:
+            bound.add(f'{u+delta:016x}')
+            bound.add(f'{(u+delta)|2**63:016x}')
+randoms=[f'{r.getrandbits(64):016x}' for _ in range(100000)]
+inputs=list(known)+sorted(bound)+randoms
+raw=('\n'.join(inputs)+'\n').encode()
+cpp=subprocess.check_output(['./number_probe'],input=raw).decode().splitlines()
+node=subprocess.check_output(['node','-e','const fs=require("fs");for(const h of fs.readFileSync(0,"utf8").trim().split(/\\s+/)){const x=Buffer.from(h,"hex").readDoubleBE();console.log(Number.isFinite(x)?JSON.stringify(x):"REJECT");}'],input=raw).decode().splitlines()
+assert len(cpp)==len(node)==len(inputs)==111398
+assert all(cpp[i]==v for i,v in enumerate(known.values()))
+assert cpp==node
+print(hashlib.sha256(raw).hexdigest())
+print(hashlib.sha256(('\n'.join(cpp)+'\n').encode()).hexdigest())
+~~~
+
+#### Remaining NA-03 decision and next work
+
+Acquisition identifiers are established from upstream metadata; exact source archive and build verification remain BLOCKED by developer environment access. Numeric compatibility experiment passed; full in-process C canonicalizer is NOT implemented or selected as an approved dependency. Resolve parser/serializer resource bounds, Ryu source selection/build and integration, recursive UTF-16/string/nested-object and malformed-input corpus, two independent complete JCS oracles and exact OpenSSL build/provider/exporter checks before claiming NA-03 resolution. If access remains blocked, continue other permitted preparatory work (NA-05 machine-readable lock refinement and NA-08 native storage source reconnaissance) while tracking this explicit acquisition blocker. Do not repeatedly run CI to compensate for unavailable verified sources. This commit is Markdown only and deliberately skips full CI under §10.13; final consolidated executable/acceptance HEAD requires full CI. PR remains draft, no merge or deployment.
