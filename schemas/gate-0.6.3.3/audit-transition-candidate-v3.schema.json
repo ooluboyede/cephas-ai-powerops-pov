@@ -1,0 +1,1995 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Candidate mixed-version audit transition; session V3 only",
+  "description": "Explicit historical V2 and proposed write routes. Not approved for production.",
+  "$defs": {
+    "commonScopeConstraints": {
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "scope_kind": {
+                "const": "global"
+              }
+            },
+            "required": [
+              "scope_kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "tenant_id",
+              "business_unit_id"
+            ],
+            "properties": {
+              "tenant_id": {
+                "type": "null"
+              },
+              "business_unit_id": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "scope_kind": {
+                "const": "tenant_business_unit"
+              }
+            },
+            "required": [
+              "scope_kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "tenant_id",
+              "business_unit_id"
+            ],
+            "properties": {
+              "tenant_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "business_unit_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "sessionState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_token",
+        "session_registration_id",
+        "cluster_id",
+        "database_oid",
+        "role_oid",
+        "backend_pid",
+        "backend_start",
+        "session_nonce",
+        "login_binding_id",
+        "mapping_id",
+        "mapping_version",
+        "login_epoch",
+        "credential_generation",
+        "authn_generation",
+        "trust_generation",
+        "trust_manifest_sha256",
+        "broker_key_id",
+        "assertion_jti",
+        "idp_issuer",
+        "idp_jti",
+        "registered_at",
+        "tenant_id",
+        "business_unit_id",
+        "registration_state",
+        "retired_at",
+        "retirement_reason"
+      ],
+      "properties": {
+        "schema_token": {
+          "const": "cephas.powerops.session-state.v1"
+        },
+        "session_registration_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "cluster_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "database_oid": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "role_oid": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "backend_pid": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "backend_start": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+        },
+        "session_nonce": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
+        },
+        "login_binding_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "mapping_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "mapping_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "login_epoch": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "credential_generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "authn_generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "trust_generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "trust_manifest_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "broker_key_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[!-~]+$(?![\\s\\S])"
+        },
+        "assertion_jti": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "idp_issuer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^[!-~]+$(?![\\s\\S])"
+        },
+        "idp_jti": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 256,
+          "pattern": "^[!-~]+$(?![\\s\\S])"
+        },
+        "registered_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+        },
+        "tenant_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "business_unit_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "registration_state": {
+          "enum": [
+            "active",
+            "retired"
+          ]
+        },
+        "retired_at": {
+          "oneOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "retirement_reason": {
+          "enum": [
+            "not_retired",
+            "disconnect",
+            "terminated",
+            "revoked",
+            "credential_rotated",
+            "trust_rotated",
+            "reconciled"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "registration_state": {
+                "const": "active"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "retired_at": {
+                "type": "null"
+              },
+              "retirement_reason": {
+                "const": "not_retired"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "retired_at": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+              },
+              "retirement_reason": {
+                "enum": [
+                  "disconnect",
+                  "terminated",
+                  "revoked",
+                  "credential_rotated",
+                  "trust_rotated",
+                  "reconciled"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "mutationManifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_token",
+        "schema_version",
+        "mutation_id",
+        "operation_id",
+        "mutation_type",
+        "actor_principal_id",
+        "actor_login_binding_id",
+        "actor_mapping_version",
+        "reason_code",
+        "created_at",
+        "affected_mapping_ids",
+        "affected_scope_keys",
+        "affected_object_refs",
+        "changed_objects",
+        "expected_events",
+        "expected_event_count",
+        "actor_kind",
+        "initiating_mutation_id"
+      ],
+      "properties": {
+        "schema_token": {
+          "const": "cephas.powerops.mutation-manifest.v2"
+        },
+        "schema_version": {
+          "const": 2
+        },
+        "mutation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "operation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "mutation_type": {
+          "enum": [
+            "session_registration.created",
+            "session_registration.retired"
+          ]
+        },
+        "actor_principal_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "actor_login_binding_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "actor_mapping_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "reason_code": {
+          "type": "string",
+          "pattern": "^[A-Z0-9][A-Z0-9_.-]{0,63}$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "affected_mapping_ids": {
+          "type": "array",
+          "maxItems": 10000,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "affected_scope_keys": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "scope_kind",
+                  "tenant_id",
+                  "business_unit_id"
+                ],
+                "properties": {
+                  "scope_kind": {
+                    "const": "tenant_business_unit"
+                  },
+                  "tenant_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "business_unit_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "scope_kind",
+                  "tenant_id",
+                  "business_unit_id"
+                ],
+                "properties": {
+                  "scope_kind": {
+                    "const": "global"
+                  },
+                  "tenant_id": {
+                    "type": "null"
+                  },
+                  "business_unit_id": {
+                    "type": "null"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "affected_object_refs": {
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "object_type",
+              "object_id",
+              "version_id"
+            ],
+            "properties": {
+              "object_type": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "object_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "version_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2048
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "changed_objects": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "object_type",
+              "object_id",
+              "prior_version",
+              "resulting_version",
+              "prior_state_sha256",
+              "resulting_state_sha256"
+            ],
+            "properties": {
+              "object_type": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "object_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "prior_version": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2048
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "resulting_version": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "prior_state_sha256": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "resulting_state_sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          }
+        },
+        "expected_events": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "tenant_id",
+              "business_unit_id",
+              "scope_kind",
+              "event_type",
+              "event_payload_schema_token",
+              "mutation_event_index"
+            ],
+            "properties": {
+              "tenant_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "business_unit_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "scope_kind": {
+                "enum": [
+                  "tenant_business_unit",
+                  "global"
+                ]
+              },
+              "event_type": {
+                "enum": [
+                  "identity.session-registration-created",
+                  "identity.session-registration-retired"
+                ]
+              },
+              "event_payload_schema_token": {
+                "enum": [
+                  "cephas.powerops.audit-payload.identity-session-registration-created.v3",
+                  "cephas.powerops.audit-payload.identity-session-registration-retired.v3"
+                ]
+              },
+              "mutation_event_index": {
+                "const": 0
+              }
+            },
+            "allOf": [
+              {
+                "$ref": "#/$defs/commonScopeConstraints"
+              }
+            ]
+          }
+        },
+        "expected_event_count": {
+          "const": 1
+        },
+        "actor_kind": {
+          "enum": [
+            "authenticated_principal",
+            "provisioned_lifecycle_service"
+          ]
+        },
+        "initiating_mutation_id": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "cephas.powerops.audit-payload.identity-session-registration-created.v3": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "registry_token",
+        "registry_version",
+        "event_envelope_schema_token",
+        "mutation_schema_version",
+        "manifest_schema_token",
+        "event_payload_schema_token",
+        "event_type",
+        "mutation_type",
+        "mutation_id",
+        "operation_id",
+        "mutation_payload_sha256",
+        "mutation_event_index",
+        "mutation_event_count",
+        "affected_mapping_ids",
+        "affected_scope_keys",
+        "affected_object_refs",
+        "actor_principal_id",
+        "actor_login_binding_id",
+        "actor_mapping_version",
+        "reason_code",
+        "prior_state_digest",
+        "resulting_state_digest",
+        "scope_kind",
+        "tenant_id",
+        "business_unit_id",
+        "session_registration_id",
+        "database_oid",
+        "role_oid",
+        "backend_pid",
+        "backend_start",
+        "session_nonce",
+        "login_binding_id",
+        "mapping_id",
+        "mapping_version",
+        "login_epoch",
+        "authn_generation",
+        "credential_generation",
+        "assertion_jti",
+        "idp_issuer",
+        "idp_jti",
+        "prior_status",
+        "resulting_status",
+        "cluster_id",
+        "trust_generation",
+        "trust_manifest_sha256",
+        "broker_key_id",
+        "actor_kind",
+        "initiating_mutation_id"
+      ],
+      "properties": {
+        "registry_token": {
+          "const": "cephas.powerops.audit-payload-registry.v3"
+        },
+        "registry_version": {
+          "const": 3
+        },
+        "event_envelope_schema_token": {
+          "const": "cephas.powerops.audit-event-envelope.v3"
+        },
+        "mutation_schema_version": {
+          "const": "cephas.powerops.mutation.v2"
+        },
+        "manifest_schema_token": {
+          "const": "cephas.powerops.mutation-manifest.v2"
+        },
+        "event_payload_schema_token": {
+          "const": "cephas.powerops.audit-payload.identity-session-registration-created.v3"
+        },
+        "event_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "mutation_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "mutation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "operation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "mutation_payload_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "mutation_event_index": {
+          "const": 0
+        },
+        "mutation_event_count": {
+          "const": 1
+        },
+        "affected_mapping_ids": {
+          "type": "array",
+          "maxItems": 10000,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "affected_scope_keys": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10000,
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "scope_kind",
+                  "tenant_id",
+                  "business_unit_id"
+                ],
+                "properties": {
+                  "scope_kind": {
+                    "const": "tenant_business_unit"
+                  },
+                  "tenant_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "business_unit_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "scope_kind",
+                  "tenant_id",
+                  "business_unit_id"
+                ],
+                "properties": {
+                  "scope_kind": {
+                    "const": "global"
+                  },
+                  "tenant_id": {
+                    "type": "null"
+                  },
+                  "business_unit_id": {
+                    "type": "null"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "affected_object_refs": {
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "object_type",
+              "object_id",
+              "version_id"
+            ],
+            "properties": {
+              "object_type": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "object_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "version_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2048
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "actor_principal_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "actor_login_binding_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "actor_mapping_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "reason_code": {
+          "const": "REGISTERED"
+        },
+        "prior_state_digest": {
+          "type": "null"
+        },
+        "resulting_state_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "scope_kind": {
+          "const": "tenant_business_unit"
+        },
+        "tenant_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "business_unit_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "session_registration_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "database_oid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "role_oid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "backend_pid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "backend_start": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "session_nonce": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
+        },
+        "login_binding_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "mapping_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "mapping_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "login_epoch": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "authn_generation": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "credential_generation": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "assertion_jti": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "idp_issuer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^[!-~]+$(?![\\s\\S])"
+        },
+        "idp_jti": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 256,
+          "pattern": "^[!-~]+$(?![\\s\\S])"
+        },
+        "prior_status": {
+          "type": "null"
+        },
+        "resulting_status": {
+          "const": "active"
+        },
+        "cluster_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "trust_generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "trust_manifest_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "broker_key_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[!-~]+$(?![\\s\\S])"
+        },
+        "actor_kind": {
+          "const": "authenticated_principal"
+        },
+        "initiating_mutation_id": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "properties": {
+            "event_payload_schema_token": {
+              "const": "cephas.powerops.audit-payload.identity-session-registration-created.v3"
+            },
+            "event_type": {
+              "const": "identity.session-registration-created"
+            },
+            "mutation_type": {
+              "const": "session_registration.created"
+            }
+          }
+        },
+        {
+          "$ref": "#/$defs/commonScopeConstraints"
+        }
+      ]
+    },
+    "cephas.powerops.audit-payload.identity-session-registration-retired.v3": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "registry_token",
+        "registry_version",
+        "event_envelope_schema_token",
+        "mutation_schema_version",
+        "manifest_schema_token",
+        "event_payload_schema_token",
+        "event_type",
+        "mutation_type",
+        "mutation_id",
+        "operation_id",
+        "mutation_payload_sha256",
+        "mutation_event_index",
+        "mutation_event_count",
+        "affected_mapping_ids",
+        "affected_scope_keys",
+        "affected_object_refs",
+        "actor_principal_id",
+        "actor_login_binding_id",
+        "actor_mapping_version",
+        "reason_code",
+        "prior_state_digest",
+        "resulting_state_digest",
+        "scope_kind",
+        "tenant_id",
+        "business_unit_id",
+        "session_registration_id",
+        "database_oid",
+        "role_oid",
+        "backend_pid",
+        "backend_start",
+        "session_nonce",
+        "login_binding_id",
+        "mapping_id",
+        "mapping_version",
+        "login_epoch",
+        "authn_generation",
+        "credential_generation",
+        "assertion_jti",
+        "idp_issuer",
+        "idp_jti",
+        "prior_status",
+        "resulting_status",
+        "retirement_reason_code",
+        "cluster_id",
+        "trust_generation",
+        "trust_manifest_sha256",
+        "broker_key_id",
+        "actor_kind",
+        "initiating_mutation_id"
+      ],
+      "properties": {
+        "registry_token": {
+          "const": "cephas.powerops.audit-payload-registry.v3"
+        },
+        "registry_version": {
+          "const": 3
+        },
+        "event_envelope_schema_token": {
+          "const": "cephas.powerops.audit-event-envelope.v3"
+        },
+        "mutation_schema_version": {
+          "const": "cephas.powerops.mutation.v2"
+        },
+        "manifest_schema_token": {
+          "const": "cephas.powerops.mutation-manifest.v2"
+        },
+        "event_payload_schema_token": {
+          "const": "cephas.powerops.audit-payload.identity-session-registration-retired.v3"
+        },
+        "event_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "mutation_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "mutation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "operation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "mutation_payload_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "mutation_event_index": {
+          "const": 0
+        },
+        "mutation_event_count": {
+          "const": 1
+        },
+        "affected_mapping_ids": {
+          "type": "array",
+          "maxItems": 10000,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "affected_scope_keys": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10000,
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "scope_kind",
+                  "tenant_id",
+                  "business_unit_id"
+                ],
+                "properties": {
+                  "scope_kind": {
+                    "const": "tenant_business_unit"
+                  },
+                  "tenant_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "business_unit_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "scope_kind",
+                  "tenant_id",
+                  "business_unit_id"
+                ],
+                "properties": {
+                  "scope_kind": {
+                    "const": "global"
+                  },
+                  "tenant_id": {
+                    "type": "null"
+                  },
+                  "business_unit_id": {
+                    "type": "null"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "affected_object_refs": {
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "object_type",
+              "object_id",
+              "version_id"
+            ],
+            "properties": {
+              "object_type": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "object_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "version_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2048
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "actor_principal_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "actor_login_binding_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "actor_mapping_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "reason_code": {
+          "enum": [
+            "DISCONNECT",
+            "TERMINATED",
+            "REVOKED",
+            "CREDENTIAL_ROTATED",
+            "TRUST_ROTATED",
+            "RECONCILED"
+          ]
+        },
+        "prior_state_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "resulting_state_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "scope_kind": {
+          "const": "tenant_business_unit"
+        },
+        "tenant_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "business_unit_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "session_registration_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "database_oid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "role_oid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "backend_pid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "backend_start": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "session_nonce": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
+        },
+        "login_binding_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "mapping_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "mapping_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "login_epoch": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "authn_generation": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "credential_generation": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "assertion_jti": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "idp_issuer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^[!-~]+$(?![\\s\\S])"
+        },
+        "idp_jti": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 256,
+          "pattern": "^[!-~]+$(?![\\s\\S])"
+        },
+        "prior_status": {
+          "const": "active"
+        },
+        "resulting_status": {
+          "const": "retired"
+        },
+        "retirement_reason_code": {
+          "enum": [
+            "DISCONNECT",
+            "TERMINATED",
+            "REVOKED",
+            "CREDENTIAL_ROTATED",
+            "TRUST_ROTATED",
+            "RECONCILED"
+          ]
+        },
+        "cluster_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "trust_generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "trust_manifest_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "broker_key_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[!-~]+$(?![\\s\\S])"
+        },
+        "actor_kind": {
+          "const": "provisioned_lifecycle_service"
+        },
+        "initiating_mutation_id": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "properties": {
+            "event_payload_schema_token": {
+              "const": "cephas.powerops.audit-payload.identity-session-registration-retired.v3"
+            },
+            "event_type": {
+              "const": "identity.session-registration-retired"
+            },
+            "mutation_type": {
+              "const": "session_registration.retired"
+            }
+          }
+        },
+        {
+          "$ref": "#/$defs/commonScopeConstraints"
+        }
+      ]
+    }
+  },
+  "x-routes": [
+    {
+      "mutation_type": "accountable_role.appointed",
+      "event_type": "authority.accountable-role-appointed",
+      "historical_payload_token": "cephas.powerops.audit-payload.accountable-role-appointed.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.accountable-role-appointed.v2"
+    },
+    {
+      "mutation_type": "accountable_role.granted",
+      "event_type": "authority.accountable-role-granted",
+      "historical_payload_token": "cephas.powerops.audit-payload.accountable-role-granted.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.accountable-role-granted.v2"
+    },
+    {
+      "mutation_type": "accountable_role.removed",
+      "event_type": "authority.accountable-role-removed",
+      "historical_payload_token": "cephas.powerops.audit-payload.accountable-role-removed.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.accountable-role-removed.v2"
+    },
+    {
+      "mutation_type": "accountable_role.replaced",
+      "event_type": "authority.accountable-role-replaced",
+      "historical_payload_token": "cephas.powerops.audit-payload.accountable-role-replaced.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.accountable-role-replaced.v2"
+    },
+    {
+      "mutation_type": "accountable_role.suspended",
+      "event_type": "authority.accountable-role-suspended",
+      "historical_payload_token": "cephas.powerops.audit-payload.accountable-role-suspended.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.accountable-role-suspended.v2"
+    },
+    {
+      "mutation_type": "anchor_contract.activated",
+      "event_type": "anchor.contract-activated",
+      "historical_payload_token": "cephas.powerops.audit-payload.anchor-contract-activated.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.anchor-contract-activated.v2"
+    },
+    {
+      "mutation_type": "anchor_contract.retired",
+      "event_type": "anchor.contract-retired",
+      "historical_payload_token": "cephas.powerops.audit-payload.anchor-contract-retired.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.anchor-contract-retired.v2"
+    },
+    {
+      "mutation_type": "approval_grant.activated",
+      "event_type": "approval.grant-activated",
+      "historical_payload_token": "cephas.powerops.audit-payload.approval-grant-activated.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.approval-grant-activated.v2"
+    },
+    {
+      "mutation_type": "approval_grant.changed",
+      "event_type": "approval.grant-changed",
+      "historical_payload_token": "cephas.powerops.audit-payload.approval-grant-changed.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.approval-grant-changed.v2"
+    },
+    {
+      "mutation_type": "approval_grant.created",
+      "event_type": "approval.grant-created",
+      "historical_payload_token": "cephas.powerops.audit-payload.approval-grant-created.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.approval-grant-created.v2"
+    },
+    {
+      "mutation_type": "approval_grant.expired",
+      "event_type": "approval.grant-expired",
+      "historical_payload_token": "cephas.powerops.audit-payload.approval-grant-expired.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.approval-grant-expired.v2"
+    },
+    {
+      "mutation_type": "approval_grant.revoked",
+      "event_type": "approval.grant-revoked",
+      "historical_payload_token": "cephas.powerops.audit-payload.approval-grant-revoked.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.approval-grant-revoked.v2"
+    },
+    {
+      "mutation_type": "approval_grant.suspended",
+      "event_type": "approval.grant-suspended",
+      "historical_payload_token": "cephas.powerops.audit-payload.approval-grant-suspended.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.approval-grant-suspended.v2"
+    },
+    {
+      "mutation_type": "approval.invalidated",
+      "event_type": "approval.decision-invalidated",
+      "historical_payload_token": "cephas.powerops.audit-payload.approval-decision-invalidated.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.approval-decision-invalidated.v2"
+    },
+    {
+      "mutation_type": "approval.recorded",
+      "event_type": "approval.decision-recorded",
+      "historical_payload_token": "cephas.powerops.audit-payload.approval-decision-recorded.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.approval-decision-recorded.v2"
+    },
+    {
+      "mutation_type": "evidence.quarantined",
+      "event_type": "evidence.quarantined",
+      "historical_payload_token": "cephas.powerops.audit-payload.evidence-quarantined.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.evidence-quarantined.v2"
+    },
+    {
+      "mutation_type": "evidence.registered",
+      "event_type": "evidence.registered",
+      "historical_payload_token": "cephas.powerops.audit-payload.evidence-registered.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.evidence-registered.v2"
+    },
+    {
+      "mutation_type": "evidence.released",
+      "event_type": "evidence.released",
+      "historical_payload_token": "cephas.powerops.audit-payload.evidence-released.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.evidence-released.v2"
+    },
+    {
+      "mutation_type": "evidence.reverified",
+      "event_type": "evidence.reverified",
+      "historical_payload_token": "cephas.powerops.audit-payload.evidence-reverified.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.evidence-reverified.v2"
+    },
+    {
+      "mutation_type": "evidence.superseded",
+      "event_type": "evidence.superseded",
+      "historical_payload_token": "cephas.powerops.audit-payload.evidence-superseded.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.evidence-superseded.v2"
+    },
+    {
+      "mutation_type": "governed_request.invalidated",
+      "event_type": "governed-request.invalidated",
+      "historical_payload_token": "cephas.powerops.audit-payload.governed-request-invalidated.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.governed-request-invalidated.v2"
+    },
+    {
+      "mutation_type": "identity_mapping.changed",
+      "event_type": "identity.mapping-changed",
+      "historical_payload_token": "cephas.powerops.audit-payload.identity-mapping-changed.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.identity-mapping-changed.v2"
+    },
+    {
+      "mutation_type": "identity_mapping.created",
+      "event_type": "identity.mapping-created",
+      "historical_payload_token": "cephas.powerops.audit-payload.identity-mapping-created.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.identity-mapping-created.v2"
+    },
+    {
+      "mutation_type": "identity_mapping.disabled",
+      "event_type": "identity.mapping-disabled",
+      "historical_payload_token": "cephas.powerops.audit-payload.identity-mapping-disabled.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.identity-mapping-disabled.v2"
+    },
+    {
+      "mutation_type": "identity_mapping.reassigned",
+      "event_type": "identity.mapping-reassigned",
+      "historical_payload_token": "cephas.powerops.audit-payload.identity-mapping-reassigned.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.identity-mapping-reassigned.v2"
+    },
+    {
+      "mutation_type": "login_binding.disabled",
+      "event_type": "identity.login-binding-disabled",
+      "historical_payload_token": "cephas.powerops.audit-payload.identity-login-binding-disabled.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.identity-login-binding-disabled.v2"
+    },
+    {
+      "mutation_type": "login_binding.reenabled",
+      "event_type": "identity.login-binding-reenabled",
+      "historical_payload_token": "cephas.powerops.audit-payload.identity-login-binding-reenabled.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.identity-login-binding-reenabled.v2"
+    },
+    {
+      "mutation_type": "promotion_policy.activated",
+      "event_type": "policy.promotion-policy-activated",
+      "historical_payload_token": "cephas.powerops.audit-payload.promotion-policy-activated.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.promotion-policy-activated.v2"
+    },
+    {
+      "mutation_type": "promotion_policy.retired",
+      "event_type": "policy.promotion-policy-retired",
+      "historical_payload_token": "cephas.powerops.audit-payload.promotion-policy-retired.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.promotion-policy-retired.v2"
+    },
+    {
+      "mutation_type": "promotion_policy.revoked",
+      "event_type": "policy.promotion-policy-revoked",
+      "historical_payload_token": "cephas.powerops.audit-payload.promotion-policy-revoked.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.promotion-policy-revoked.v2"
+    },
+    {
+      "mutation_type": "promotion_request.approved",
+      "event_type": "governed-request.promotion-approved",
+      "historical_payload_token": "cephas.powerops.audit-payload.governed-request-promotion-approved.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.governed-request-promotion-approved.v2"
+    },
+    {
+      "mutation_type": "promotion_request.created",
+      "event_type": "governed-request.promotion-created",
+      "historical_payload_token": "cephas.powerops.audit-payload.governed-request-promotion-created.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.governed-request-promotion-created.v2"
+    },
+    {
+      "mutation_type": "promotion_request.executed",
+      "event_type": "release.promoted",
+      "historical_payload_token": "cephas.powerops.audit-payload.release-promoted.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.release-promoted.v2"
+    },
+    {
+      "mutation_type": "promotion_request.invalidated",
+      "event_type": "governed-request.promotion-invalidated",
+      "historical_payload_token": "cephas.powerops.audit-payload.governed-request-promotion-invalidated.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.governed-request-promotion-invalidated.v2"
+    },
+    {
+      "mutation_type": "publisher_key.activated",
+      "event_type": "trust.publisher-key-activated",
+      "historical_payload_token": "cephas.powerops.audit-payload.trust-publisher-key-activated.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.trust-publisher-key-activated.v2"
+    },
+    {
+      "mutation_type": "publisher_key.compromised",
+      "event_type": "trust.publisher-key-compromised",
+      "historical_payload_token": "cephas.powerops.audit-payload.trust-publisher-key-compromised.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.trust-publisher-key-compromised.v2"
+    },
+    {
+      "mutation_type": "publisher_key.expired",
+      "event_type": "trust.publisher-key-expired",
+      "historical_payload_token": "cephas.powerops.audit-payload.trust-publisher-key-expired.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.trust-publisher-key-expired.v2"
+    },
+    {
+      "mutation_type": "publisher_key.revoked",
+      "event_type": "trust.publisher-key-revoked",
+      "historical_payload_token": "cephas.powerops.audit-payload.trust-publisher-key-revoked.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.trust-publisher-key-revoked.v2"
+    },
+    {
+      "mutation_type": "risk_acceptance.amended",
+      "event_type": "risk.risk-acceptance-amended",
+      "historical_payload_token": "cephas.powerops.audit-payload.risk-acceptance-amended.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.risk-acceptance-amended.v2"
+    },
+    {
+      "mutation_type": "risk_acceptance.created",
+      "event_type": "risk.risk-acceptance-created",
+      "historical_payload_token": "cephas.powerops.audit-payload.risk-acceptance-created.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.risk-acceptance-created.v2"
+    },
+    {
+      "mutation_type": "risk_acceptance.expired",
+      "event_type": "risk.risk-acceptance-expired",
+      "historical_payload_token": "cephas.powerops.audit-payload.risk-acceptance-expired.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.risk-acceptance-expired.v2"
+    },
+    {
+      "mutation_type": "risk_acceptance.revoked",
+      "event_type": "risk.risk-acceptance-revoked",
+      "historical_payload_token": "cephas.powerops.audit-payload.risk-acceptance-revoked.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.risk-acceptance-revoked.v2"
+    },
+    {
+      "mutation_type": "risk_acceptance.superseded",
+      "event_type": "risk.risk-acceptance-superseded",
+      "historical_payload_token": "cephas.powerops.audit-payload.risk-acceptance-superseded.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.risk-acceptance-superseded.v2"
+    },
+    {
+      "mutation_type": "rollback_request.approved",
+      "event_type": "governed-request.rollback-approved",
+      "historical_payload_token": "cephas.powerops.audit-payload.governed-request-rollback-approved.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.governed-request-rollback-approved.v2"
+    },
+    {
+      "mutation_type": "rollback_request.created",
+      "event_type": "governed-request.rollback-created",
+      "historical_payload_token": "cephas.powerops.audit-payload.governed-request-rollback-created.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.governed-request-rollback-created.v2"
+    },
+    {
+      "mutation_type": "rollback_request.executed",
+      "event_type": "release.rolled-back",
+      "historical_payload_token": "cephas.powerops.audit-payload.release-rolled-back.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.release-rolled-back.v2"
+    },
+    {
+      "mutation_type": "rollback_request.invalidated",
+      "event_type": "governed-request.rollback-invalidated",
+      "historical_payload_token": "cephas.powerops.audit-payload.governed-request-rollback-invalidated.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.governed-request-rollback-invalidated.v2"
+    },
+    {
+      "mutation_type": "security_incident.quarantined",
+      "event_type": "security.incident-quarantined",
+      "historical_payload_token": "cephas.powerops.audit-payload.security-incident-quarantined.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.security-incident-quarantined.v2"
+    },
+    {
+      "mutation_type": "security_incident.reconciled",
+      "event_type": "security.incident-reconciled",
+      "historical_payload_token": "cephas.powerops.audit-payload.security-incident-reconciled.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.security-incident-reconciled.v2"
+    },
+    {
+      "mutation_type": "session_registration.created",
+      "event_type": "identity.session-registration-created",
+      "historical_payload_token": "cephas.powerops.audit-payload.identity-session-registration-created.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v3",
+      "write_registry_version": 3,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v3",
+      "write_mutation_token": "cephas.powerops.mutation.v2",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v2",
+      "write_payload_token": "cephas.powerops.audit-payload.identity-session-registration-created.v3"
+    },
+    {
+      "mutation_type": "session_registration.retired",
+      "event_type": "identity.session-registration-retired",
+      "historical_payload_token": "cephas.powerops.audit-payload.identity-session-registration-retired.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v3",
+      "write_registry_version": 3,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v3",
+      "write_mutation_token": "cephas.powerops.mutation.v2",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v2",
+      "write_payload_token": "cephas.powerops.audit-payload.identity-session-registration-retired.v3"
+    },
+    {
+      "mutation_type": "verifier_identity.activated",
+      "event_type": "trust.verifier-identity-activated",
+      "historical_payload_token": "cephas.powerops.audit-payload.trust-verifier-identity-activated.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.trust-verifier-identity-activated.v2"
+    },
+    {
+      "mutation_type": "verifier_identity.changed",
+      "event_type": "trust.verifier-identity-changed",
+      "historical_payload_token": "cephas.powerops.audit-payload.trust-verifier-identity-changed.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.trust-verifier-identity-changed.v2"
+    },
+    {
+      "mutation_type": "verifier_identity.created",
+      "event_type": "trust.verifier-identity-created",
+      "historical_payload_token": "cephas.powerops.audit-payload.trust-verifier-identity-created.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.trust-verifier-identity-created.v2"
+    },
+    {
+      "mutation_type": "verifier_identity.disabled",
+      "event_type": "trust.verifier-identity-disabled",
+      "historical_payload_token": "cephas.powerops.audit-payload.trust-verifier-identity-disabled.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.trust-verifier-identity-disabled.v2"
+    },
+    {
+      "mutation_type": "verifier_identity.revoked",
+      "event_type": "trust.verifier-identity-revoked",
+      "historical_payload_token": "cephas.powerops.audit-payload.trust-verifier-identity-revoked.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.trust-verifier-identity-revoked.v2"
+    },
+    {
+      "mutation_type": "verifier_identity.suspended",
+      "event_type": "trust.verifier-identity-suspended",
+      "historical_payload_token": "cephas.powerops.audit-payload.trust-verifier-identity-suspended.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.trust-verifier-identity-suspended.v2"
+    },
+    {
+      "mutation_type": "verifier_key.activated",
+      "event_type": "trust.verifier-key-activated",
+      "historical_payload_token": "cephas.powerops.audit-payload.trust-verifier-key-activated.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.trust-verifier-key-activated.v2"
+    },
+    {
+      "mutation_type": "verifier_key.compromised",
+      "event_type": "trust.verifier-key-compromised",
+      "historical_payload_token": "cephas.powerops.audit-payload.trust-verifier-key-compromised.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.trust-verifier-key-compromised.v2"
+    },
+    {
+      "mutation_type": "verifier_key.expired",
+      "event_type": "trust.verifier-key-expired",
+      "historical_payload_token": "cephas.powerops.audit-payload.trust-verifier-key-expired.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.trust-verifier-key-expired.v2"
+    },
+    {
+      "mutation_type": "verifier_key.revoked",
+      "event_type": "trust.verifier-key-revoked",
+      "historical_payload_token": "cephas.powerops.audit-payload.trust-verifier-key-revoked.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.trust-verifier-key-revoked.v2"
+    },
+    {
+      "mutation_type": "verifier_key.superseded",
+      "event_type": "trust.verifier-key-superseded",
+      "historical_payload_token": "cephas.powerops.audit-payload.trust-verifier-key-superseded.v2",
+      "write_registry_token": "cephas.powerops.audit-payload-registry.v2",
+      "write_registry_version": 2,
+      "write_envelope_token": "cephas.powerops.audit-event-envelope.v2",
+      "write_mutation_token": "cephas.powerops.mutation.v1",
+      "write_manifest_token": "cephas.powerops.mutation-manifest.v1",
+      "write_payload_token": "cephas.powerops.audit-payload.trust-verifier-key-superseded.v2"
+    }
+  ]
+}
